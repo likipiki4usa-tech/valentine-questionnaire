@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Valentine’s Test 💌</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Love+Ya+Like+A+Sister&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background-image:url("bg.png");
+    background-size:cover;
+    background-repeat:repeat;
+    font-family:'Quicksand', sans-serif;
+    text-align:center;
+    color:#c2185b;
+    padding:30px 0;
+    overflow-x:hidden;
+}
+
+h1{
+    font-family:'Love Ya Like A Sister', cursive;
+    font-size:38px;
+    color:#ff4d8d;
+}
+
+#roundTitle{
+    font-size:14px;
+    color:#ec407a;
+    margin-bottom:10px;
+}
+
+#questionBox{
+    font-size:22px;
+    margin:20px 0;
+    max-width:80%;
+}
+
+textarea{
+    width:320px;
+    height:90px;
+    border-radius:15px;
+    border:2px solid #ffb6d9;
+    background:#ffe6f2;
+    font-family:'Quicksand', sans-serif;
+    font-size:16px;
+    padding:10px;
+    color:#ad1457;
+}
+
+textarea:focus{
+    outline:none;
+    border:2px solid #ff4d8d;
+    box-shadow:0 0 8px #ff99c8;
+}
+
+input[type="radio"]{
+    accent-color:#ff4d8d;
+}
+
+.options{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:10px;
+}
+
+button{
+    margin-top:15px;
+    padding:10px 25px;
+    border-radius:20px;
+    border:none;
+    background:#ff4d8d;
+    color:white;
+    font-size:14px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#e91e63;
+}
+
+#progress{
+    margin-top:10px;
+    font-size:13px;
+}
+
+/* Letter Popup */
+#letterPopup{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.6);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+    z-index:1000;
+    overflow:hidden;
+}
+
+#earnedLetter{
+    font-size:120px;
+    color:#ff80ab;
+    text-shadow:0 0 20px white;
+    position:relative;
+    z-index:1001;
+}
+
+/* Confetti burst */
+.confetti{
+    position:absolute;
+    width:10px;
+    height:10px;
+    border-radius:2px;
+    opacity:0.9;
+    animation:burst 1s ease-out forwards;
+}
+
+@keyframes burst{
+    to{
+        transform:translate(var(--x), var(--y)) rotate(720deg);
+        opacity:0;
+    }
+}
+
+/* Final Review */
+#finalScreen{
+    max-width:650px;
+    text-align:left;
+    display:none;
+    background:rgba(255,255,255,0.95);
+    padding:25px;
+    border-radius:20px;
+}
+
+.reviewTitle{
+    text-align:center;
+    color:#ff4d8d;
+}
+
+.reviewLetters{
+    text-align:center;
+    font-weight:bold;
+    margin-bottom:20px;
+}
+
+#pinScreen{
+    display:none;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Welcome to Valentine’s Test 💌</h1>
+<div id="roundTitle"></div>
+<div id="questionBox"></div>
+<div id="answerArea"></div>
+<button id="submitBtn" onclick="submitAnswer()">Submit</button>
+<div id="progress"></div>
+
+<div id="letterPopup">
+    <div id="earnedLetter"></div>
+    <p>You earned a letter 💖</p>
+    <button onclick="nextStep()">Continue</button>
+</div>
+
+<div id="finalScreen">
+    <h2 class="reviewTitle">Your answers have been recorded 💗</h2>
+    <p style="text-align:center;">Review and approve below.</p>
+    <div class="reviewLetters" id="finalLetters"></div>
+    <div id="allResponses"></div>
+    <div style="text-align:center;">
+        <button onclick="showPin()">Approve</button>
+    </div>
+</div>
+
+<div id="pinScreen">
+    <h2>Enter Approval PIN 🔐</h2>
+    <input type="password" id="pinInput" style="padding:8px;border-radius:10px;">
+    <br>
+    <button onclick="checkPin()">Submit PIN</button>
+</div>
+
+<script>
+
+const phrase="WILLYOUBEMYVALENTINE?";
+const adminPin="1688";
+
+let current=0;
+let collected=[];
+let responses=[];
+let realQuestionCount=0;
+
+/* 23 Questions with checkpoints */
+const questions=[
+
+{type:"fixed",round:"🟢 Easy Round",q:"What’s my exact birthday?",a:"may 4 2000"},
+{type:"fixed",round:"🟢 Easy Round",q:"What’s my favorite color?",a:"black"},
+{type:"mcq",round:"🟢 Easy Round",q:"If I ignore you for 2 hours, it means:",
+options:["I’m busy","I’m mad","I fell asleep","Testing you 😌"],correct:3},
+{type:"mcq",round:"🟢 Easy Round",q:"What makes me melt fastest?",
+options:["Compliments","Effort","Voice notes","Random “I miss you” and I Love you texts"],correct:3},
+{type:"text",round:"🟢 Easy Round",q:"The first thing you noticed about me was?"},
+
+{type:"checkpoint",text:"You’re doing good… but now it gets deeper 💗"},
+
+{type:"text",round:"🟡 Getting Personal",q:"When do you feel closest to me?"},
+{type:"mcq",round:"🟡 Getting Personal",q:"If we argue, I secretly want:",
+options:["Space","You to fight for me","Food","Immediate apology"],correct:1},
+{type:"fixed",round:"🟡 Getting Personal",q:"The more you give me, the more I grow. What am I?",a:"love"},
+{type:"text",round:"🟡 Getting Personal",q:"Your favorite memory with me is?"},
+{type:"text",round:"🟡 Getting Personal",q:"What do you admire about me?"},
+
+{type:"checkpoint",text:"Still confident? Think deeper 💖"},
+
+{type:"text",round:"🟠 Reflection",q:"What makes me different from others?"},
+{type:"fixed",round:"🟠 Reflection",q:"I can break without falling and heal without medicine. What am I?",a:"heart"},
+{type:"text",round:"🟠 Reflection",q:"Describe your favorite thing about my personality."},
+{type:"text",round:"🟠 Reflection",q:"What made you stay?"},
+{type:"text",round:"🟠 Reflection",q:"What do you feel when you think about us?"},
+
+{type:"checkpoint",text:"Almost there… don’t get shy now 💘"},
+
+{type:"text",round:"🔴 Vulnerability",q:"Why do you like me?"},
+{type:"text",round:"🔴 Vulnerability",q:"What do I do that makes you feel safe?"},
+{type:"text",round:"🔴 Vulnerability",q:"If you lose me, you lose?"},
+{type:"text",round:"🔴 Vulnerability",q:"Why should I trust you?"},
+{type:"text",round:"🔴 Vulnerability",q:"What scares you about losing me?"},
+
+{type:"checkpoint",text:"Final stretch… answer with your whole heart 💞"},
+
+{type:"text",round:"💎 Final Round",q:"If I disappear tomorrow, what would you miss most?"},
+{type:"text",round:"💎 Final Round",q:"If someone asked you to describe me in three sentences, what would you say?"},
+{type:"text",round:"💎 Final Round",q:"Would you choose me in every lifetime?"}
+
+];
+
+function createConfetti(){
+const popup=document.getElementById("letterPopup");
+
+for(let i=0;i<40;i++){
+let conf=document.createElement("div");
+conf.className="confetti";
+conf.style.backgroundColor=["#ff4d8d","#ff99c8","#ff80ab","#ffc1e3"][Math.floor(Math.random()*4)];
+conf.style.left="50%";
+conf.style.top="50%";
+
+let x=(Math.random()-0.5)*600+"px";
+let y=(Math.random()-0.5)*600+"px";
+
+conf.style.setProperty("--x",x);
+conf.style.setProperty("--y",y);
+
+popup.appendChild(conf);
+setTimeout(()=>conf.remove(),1000);
+}
+}
+
+function loadQuestion(){
+if(current>=questions.length){ showFinalReview(); return; }
+
+let q=questions[current];
+
+if(q.type==="checkpoint"){
+document.getElementById("submitBtn").innerText="Continue";
+document.getElementById("roundTitle").innerText="";
+document.getElementById("questionBox").innerText=q.text;
+document.getElementById("answerArea").innerHTML="";
+document.getElementById("progress").innerText="";
+return;
+}
+
+document.getElementById("submitBtn").innerText="Submit";
+document.getElementById("roundTitle").innerText=q.round;
+document.getElementById("questionBox").innerText=q.q;
+document.getElementById("progress").innerText=collected.length+" letters unlocked 💗";
+
+let area=document.getElementById("answerArea");
+area.innerHTML="";
+
+if(q.type==="mcq"){
+let div=document.createElement("div");
+div.className="options";
+q.options.forEach((opt,i)=>{
+div.innerHTML+=`
+<label>
+<input type="radio" name="mcq" value="${i}">
+${opt}
+</label>`;
+});
+area.appendChild(div);
+}else{
+area.innerHTML="<textarea id='userInput'></textarea>";
+}
+}
+
+function submitAnswer(){
+let q=questions[current];
+
+if(q.type==="checkpoint"){ current++; loadQuestion(); return; }
+
+let input="";
+if(q.type==="mcq"){
+let selected=document.querySelector('input[name="mcq"]:checked');
+if(!selected){ alert("Choose an option 💕"); return; }
+if(parseInt(selected.value)!==q.correct){ alert("Try again 😌"); return; }
+input=q.options[selected.value];
+}else{
+input=document.getElementById("userInput").value.trim();
+if(q.type==="fixed" && input.toLowerCase()!==q.a){ alert("Try again 💕"); return; }
+}
+
+responses.push({question:q.q,answer:input});
+current++;
+realQuestionCount++;
+
+if(realQuestionCount>2){
+let letter=phrase[collected.length];
+if(letter){
+collected.push(letter);
+document.getElementById("earnedLetter").innerText=letter;
+document.getElementById("letterPopup").style.display="flex";
+createConfetti();
+return;
+}
+}
+
+loadQuestion();
+}
+
+function nextStep(){
+document.getElementById("letterPopup").style.display="none";
+loadQuestion();
+}
+
+function showFinalReview(){
+document.getElementById("roundTitle").style.display="none";
+document.getElementById("questionBox").style.display="none";
+document.getElementById("answerArea").style.display="none";
+document.getElementById("submitBtn").style.display="none";
+document.getElementById("progress").style.display="none";
+
+document.getElementById("finalScreen").style.display="block";
+document.getElementById("finalLetters").innerHTML=
+"Letters earned:<br><span style='font-size:22px;'>"+collected.join(" ")+"</span>";
+
+let html="";
+responses.forEach(r=>{
+html+="<p><b>"+r.question+"</b><br>"+r.answer+"</p><hr>";
+});
+document.getElementById("allResponses").innerHTML=html;
+}
+
+function showPin(){
+document.getElementById("finalScreen").style.display="none";
+document.getElementById("pinScreen").style.display="block";
+}
+
+function checkPin(){
+let entered=document.getElementById("pinInput").value;
+if(entered===adminPin){
+document.getElementById("pinScreen").innerHTML=
+"<h2 style='color:#ff4d8d;'>Will you be my Valentine? 💖</h2><button onclick=\"window.location.href='https://likipiki4usa-tech.github.io/Our-Universe/'\">YES ❤️</button>";
+}else{
+alert("Wrong PIN 🔐");
+}
+}
+
+loadQuestion();
+
+</script>
+</body>
+</html>
